@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Supstranger — Örnek Re-implementation</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#2b6cb0;
+      --radius:12px;
+      --container:1100px;
+      --gap:20px;
+    }
+    *{box-sizing:border-box}
+    body{
+      font-family: "Poppins",system-ui,Segoe UI,Roboto,Arial;
+      margin:0;
+      background:var(--bg);
+      color:#111827;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    .wrap{max-width:var(--container);margin:28px auto;padding:0 18px;}
+    /* Header */
+    header.site-header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+    .logo .brand{
+      font-weight:700;font-size:20px;letter-spacing:0.2px;
+    }
+    nav.main-nav{display:flex;gap:12px;align-items:center}
+    nav.main-nav a{color:var(--muted);text-decoration:none;padding:10px;border-radius:8px}
+    nav.main-nav a:hover{background:rgba(0,0,0,0.04);color:#111}
+    .header-actions{display:flex;gap:10px;align-items:center}
+    .btn{background:var(--accent);color:white;padding:8px 12px;border-radius:10px;border:0;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(43,108,176,0.16)}
+    /* Layout */
+    .layout{
+      display:grid;
+      grid-template-columns: 1fr 320px;
+      gap:var(--gap);
+      align-items:start;
+    }
+    /* Hero */
+    .hero{
+      background: linear-gradient(90deg, rgba(43,108,176,0.08), rgba(43,108,176,0.02));
+      padding:28px;border-radius:16px;margin-bottom:18px;display:flex;gap:18px;align-items:center;
+    }
+    .hero .hero-left{flex:1}
+    .hero h1{margin:0;font-size:26px}
+    .hero p{color:var(--muted);margin-top:6px}
+    .hero .hero-actions{margin-top:12px;display:flex;gap:10px}
+    .hero .search{display:flex;gap:8px;align-items:center;background:white;padding:8px;border-radius:10px;box-shadow:0 6px 18px rgba(16,24,40,0.04)}
+    .search input{border:0;outline:none;padding:6px;font-size:14px}
+    /* Cards */
+    .posts{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+    .card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(16,24,40,0.04);display:flex;flex-direction:column}
+    .card img{width:100%;height:160px;object-fit:cover;display:block}
+    .card .card-body{padding:14px;flex:1;display:flex;flex-direction:column}
+    .tag{display:inline-block;background:rgba(43,108,176,0.08);color:var(--accent);padding:6px 8px;border-radius:999px;font-size:12px;margin-bottom:8px}
+    .card h3{margin:6px 0 8px 0;font-size:18px}
+    .card p{color:var(--muted);font-size:14px;margin:0 0 12px 0;flex:1}
+    .card .meta{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+    .card .meta .read{background:transparent;border:1px solid rgba(16,24,40,0.06);padding:6px 8px;border-radius:8px;cursor:pointer}
+    /* Sidebar */
+    .sidebar{display:flex;flex-direction:column;gap:12px}
+    .widget{background:var(--card);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(16,24,40,0.03)}
+    .widget h4{margin:0 0 10px 0}
+    .cat-list a{display:block;padding:8px 6px;color:var(--muted);text-decoration:none;border-radius:8px}
+    .cat-list a:hover{background:rgba(16,24,40,0.03);color:#111}
+    /* Footer */
+    footer{margin-top:20px;text-align:center;color:var(--muted);font-size:13px}
+    /* Modal */
+    .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);z-index:1000;padding:20px}
+    .modal.open{display:flex}
+    .modal .modal-card{background:var(--card);width:100%;max-width:820px;border-radius:12px;padding:18px;max-height:90vh;overflow:auto}
+    .close-btn{background:transparent;border:0;font-size:18px;cursor:pointer}
+    /* Responsive */
+    @media (max-width:900px){
+      .layout{grid-template-columns:1fr; }
+      .posts{grid-template-columns:1fr}
+      nav.main-nav{display:none}
+      .hero{flex-direction:column;align-items:flex-start}
+    }
+    /* small helpers */
+    .muted{color:var(--muted)}
+    a.no-deco{text-decoration:none;color:inherit}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site-header" role="banner">
+      <a class="logo no-deco" href="#">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" aria-hidden><rect width="24" height="24" rx="6" fill="#2b6cb0"/><text x="50%" y="52%" text-anchor="middle" font-size="12" fill="#fff" font-family="Poppins" dy="3">SS</text></svg>
+        <span class="brand">Supstranger</span>
+      </a>
+
+      <nav class="main-nav" role="navigation" aria-label="Ana Menü">
+        <a href="#">Anasayfa</a>
+        <a href="#blog">Blog</a>
+        <a href="#kategoriler">Kategoriler</a>
+        <a href="#hakkinda">Hakkında</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="btn ghost" id="btn-login">Giriş Yap</button>
+        <button class="btn" id="btn-register">Üye Ol</button>
+        <button class="btn" id="mobile-menu-toggle" aria-label="Menü">☰</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-label="Tanıtım">
+        <div class="hero-left">
+          <h1>Yurtdışı deneyimlerini paylaş, sorular sor, tavsiyeler al.</h1>
+          <p class="muted">Yurtdışında eğitim, yaşam ve çalışma deneyimlerini bulabileceğin paylaşımlar. Makaleler, rehberler ve kullanıcı hikayeleri.</p>
+
+          <div class="hero-actions">
+            <div class="search" role="search">
+              <input id="search-input" placeholder="Ara: ülke, konu veya başlık yaz..." aria-label="Ara">
+              <button class="btn" id="search-btn">Ara</button>
+            </div>
+            <button class="btn ghost" id="btn-yeni-yazi">Yeni Yazı Gönder</button>
+          </div>
+        </div>
+
+        <div style="width:260px;text-align:right">
+          <img src="https://picsum.photos/320/180?random=12" alt="" style="border-radius:10px;max-width:100%;display:block">
+        </div>
+      </section>
+
+      <div class="layout">
+        <section>
+          <div id="blog" class="posts" aria-live="polite">
+            <!-- Kart 1 -->
+            <article class="card" data-title="İngiltere'de Öğrenci Hayatı" data-content="İngiltere'de öğrenci olarak yaşam nasıl? Ulaşım, konaklama, bütçe ve üniversite deneyimleri...">
+              <img src="https://picsum.photos/600/360?image=1069" alt="İngiltere">
+              <div class="card-body">
+                <span class="tag">Yurtdışında Eğitim</span>
+                <h3>İngiltere'de Öğrenci Hayatı</h3>
+                <p>İngiltere’de üniversite seçimi, yaşam maliyetleri ve kampüs hayatı hakkında kısa bir rehber.</p>
+                <div class="meta">
+                  <div class="muted">02 Ağu 2024 • Ahmet</div>
+                  <button class="read" data-id="1">Devamını Oku</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Kart 2 -->
+            <article class="card" data-title="Almanya'da İş Bulma İpuçları" data-content="Almanya'da iş ararken CV, kapak mektubu ve iş görüşmeleri için ipuçları.">
+              <img src="https://picsum.photos/600/360?image=1011" alt="Almanya">
+              <div class="card-body">
+                <span class="tag">İş & Kariyer</span>
+                <h3>Almanya'da İş Bulma İpuçları</h3>
+                <p>Almanya pazarına giriş yapmak isteyenler için CV formatı, vize ve network önerileri.</p>
+                <div class="meta">
+                  <div class="muted">21 Tem 2024 • Esra</div>
+                  <button class="read" data-id="2">Devamını Oku</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Kart 3 -->
+            <article class="card" data-title="Kanada vize süreci" data-content="Kanada öğrenci ve çalışma vizeleri hakkında güncel süreçler ve dikkat edilmesi gerekenler.">
+              <img src="https://picsum.photos/600/360?image=1005" alt="Kanada">
+              <div class="card-body">
+                <span class="tag">Vize</span>
+                <h3>Kanada vize süreci</h3>
+                <p>Hangi belgeler gerekli, süreler ne kadar ve başvuruda nelere dikkat etmelisiniz?</p>
+                <div class="meta">
+                  <div class="muted">13 Haz 2024 • Merve</div>
+                  <button class="read" data-id="3">Devamını Oku</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Kart 4 -->
+            <article class="card" data-title="Avrupa’da Uygun Konaklama" data-content="Avrupa şehirlerinde uygun fiyatlı konaklama ve şehir içi ulaşım tavsiyeleri.">
+              <img src="https://picsum.photos/600/360?image=1015" alt="Avrupa">
+              <div class="card-body">
+                <span class="tag">Yaşam</span>
+                <h3>Avrupa’da Uygun Konaklama</h3>
+                <p>Hostel, öğrenci yurdu ve paylaşımlı daire avantajları hakkında bilgiler.</p>
+                <div class="meta">
+                  <div class="muted">05 May 2024 • Kerem</div>
+                  <button class="read" data-id="4">Devamını Oku</button>
+                </div>
+              </div>
+            </article>
+
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="Yan Panel">
+          <div class="widget">
+            <h4>Hakkımızda</h4>
+            <p class="muted">Yurtdışındaki deneyimleri paylaşan, sorulara cevap bulunabilen topluluk alanı.</p>
+          </div>
+
+          <div class="widget">
+            <h4 id="kategoriler">Kategoriler</h4>
+            <div class="cat-list">
+              <a href="#">Yurtdışında Eğitim</a>
+              <a href="#">Vize</a>
+              <a href="#">İş & Kariyer</a>
+              <a href="#">Yaşam</a>
+            </div>
+          </div>
+
+          <div class="widget">
+            <h4>Abone Ol</h4>
+            <form id="newsletter">
+              <input type="email" placeholder="E-posta adresin" required style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+              <button class="btn" style="width:100%;">Abone Ol</button>
+            </form>
+          </div>
+        </aside>
+      </div>
+
+      <footer>
+        <p>&copy; <span id="year"></span> Supstranger — Örnek uygulama. Tasarım benzeri oluşturuldu.</p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL: Yazi -->
+  <div id="modal-post" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 id="modal-title">Başlık</h3>
+        <button class="close-btn" id="modal-close" aria-label="Kapat">✕</button>
+      </div>
+      <div id="modal-body" class="muted" style="line-height:1.6"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: AUTH (basit) -->
+  <div id="modal-auth" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <h3 id="auth-title">Giriş</h3>
+        <button class="close-btn" id="auth-close" aria-label="Kapat">✕</button>
+      </div>
+      <div style="margin-bottom:10px">
+        <form id="auth-form">
+          <input id="auth-email" type="email" placeholder="E-posta" required style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+          <input id="auth-pass" type="password" placeholder="Parola" required style="width:100%;padding:10px;border-radius:8px;border:1px solid #eee;margin-bottom:8px">
+          <button class="btn" type="submit" style="width:100%">Giriş Yap</button>
+        </form>
+        <p class="muted" style="margin-top:10px;font-size:13px">Bu örnekte form sunucuya gönderilmiyor — sadece gösterim amaçlıdır.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // küçük yardımcılar
+    document.getElementById('year').textContent = new Date().getFullYear();
+
+    // Modal helper
+    function openModal(el){ el.classList.add('open'); el.setAttribute('aria-hidden','false'); }
+    function closeModal(el){ el.classList.remove('open'); el.setAttribute('aria-hidden','true'); }
+
+    // Read more
+    document.querySelectorAll('.read').forEach(btn=>{
+      btn.addEventListener('click', e=>{
+        const article = e.target.closest('.card');
+        const title = article.dataset.title || article.querySelector('h3').innerText;
+        const content = article.dataset.content || article.querySelector('p').innerText;
+        document.getElementById('modal-title').innerText = title;
+        document.getElementById('modal-body').innerText = content + "\\n\\n(Bu bir örnek içeriğidir — burada tam makale metni gösterilir.)";
+        openModal(document.getElementById('modal-post'));
+      });
+    });
+
+    document.getElementById('modal-close').addEventListener('click', ()=> closeModal(document.getElementById('modal-post')));
+
+    // Search
+    const searchInput = document.getElementById('search-input');
+    const searchBtn = document.getElementById('search-btn');
+    function runSearch(){
+      const q = searchInput.value.trim().toLowerCase();
+      document.querySelectorAll('.posts .card').forEach(card=>{
+        const title = card.dataset.title.toLowerCase();
+        const content = card.dataset.content.toLowerCase();
+        if(!q || title.includes(q) || content.includes(q)){
+          card.style.display = 'flex';
+        } else card.style.display = 'none';
+      });
+    }
+    searchBtn.addEventListener('click', runSearch);
+    searchInput.addEventListener('keydown', e=> { if(e.key === 'Enter'){ e.preventDefault(); runSearch(); } });
+
+    // Simple auth modal
+    document.getElementById('btn-login').addEventListener('click', ()=>{
+      document.getElementById('auth-title').innerText = 'Giriş';
+      openModal(document.getElementById('modal-auth'));
+    });
+    document.getElementById('btn-register').addEventListener('click', ()=>{
+      document.getElementById('auth-title').innerText = 'Kayıt Ol';
+      openModal(document.getElementById('modal-auth'));
+    });
+    document.getElementById('auth-close').addEventListener('click', ()=> closeModal(document.getElementById('modal-auth')));
+    document.getElementById('auth-form').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      alert('Bu bir demo: gerçek giriş sunucu gerektirir. (E-posta: '+document.getElementById('auth-email').value+')');
+      closeModal(document.getElementById('modal-auth'));
+    });
+
+    // Mobile menu toggle: basit göster/gizle (dokunulduğunda ana menüyü gösterir)
+    document.getElementById('mobile-menu-toggle').addEventListener('click', ()=>{
+      const nav = document.querySelector('nav.main-nav');
+      if(getComputedStyle(nav).display === 'none'){
+        nav.style.display = 'flex';
+        nav.style.position = 'absolute';
+        nav.style.right = '18px';
+        nav.style.top = '68px';
+        nav.style.background = 'white';
+        nav.style.padding = '10px';
+        nav.style.boxShadow = '0 12px 30px rgba(16,24,40,0.08)';
+        nav.style.borderRadius = '10px';
+      } else {
+        nav.style.display = 'none';
+      }
+    });
+
+    // Newsletter demo
+    document.getElementById('newsletter').addEventListener('submit', function(e){
+      e.preventDefault();
+      alert('Teşekkürler! Aboneliğiniz alındı (demo).');
+    });
+
+    // Kapatma: modal arka plan tıklamada kapanır
+    document.querySelectorAll('.modal').forEach(m=>{
+      m.addEventListener('click', (ev)=>{
+        if(ev.target === m) closeModal(m);
+      });
+    });
+
+  </script>
+</body>
+</html>
